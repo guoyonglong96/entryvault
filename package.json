@@ -1,0 +1,1 @@
+{"dependencies":{"@terminal3/t3n-sdk":"latest"},"description":"Private entry-profile agent on Terminal 3 — store once, generate a ready-to-paste submission packet per grant.","devDependencies":{"tsx":"latest"},"name":"entryvault","private":true,"scripts":{"connect":"tsx src/t3-connect.ts","demo":"node demo.mjs","test":"node --test"},"type":"module","version":"0.1.0"}

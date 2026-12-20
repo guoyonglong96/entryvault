@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EntryVault — private entry profile on Terminal 3</title>
+<style>body{font-family:system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5}label{display:block;margin:.6rem 0}input,textarea{width:100%;padding:.5rem;box-sizing:border-box}button{padding:.6rem 1rem;margin:.4rem .4rem .4rem 0;cursor:pointer}.warn{background:#fff3cd;padding:.6rem;border-radius:6px}.err{color:#b00020;white-space:pre-line}pre{background:#111;color:#eee;padding:1rem;overflow:auto;border-radius:6px}.field{display:flex;gap:.5rem;align-items:center;margin:.3rem 0}.field code{flex:1;background:#f2f2f2;padding:.4rem;border-radius:4px;overflow:auto}</style></head>
+<body><h1>EntryVault</h1>
+<p>Store your hackathon entry profile once in <b>your own</b> Terminal 3 tenant vault, generate a ready-to-paste submission packet per grant — no re-typing name / email / country / wallet / GitHub into every form.</p>
+<p class="warn"><b>Mock demo mode</b> — no T3 key connected, nothing leaves this browser, and mock activity is <b>not</b> counted as adoption. For a real run, connect your own key via <code>src/t3-connect.ts</code> (see README).</p>
+<form id="f">
+<label>Display name * <input name="name" required></label>
+<label>Email * <input name="email" type="email" required></label>
+<label>Country <input name="country"></label>
+<label>GitHub URL <input name="github" placeholder="https://github.com/you/repo"></label>
+<label>Wallet address <input name="wallet" placeholder="0x..."></label>
+<label>X handle <input name="x" placeholder="@you"></label>
+<label>One-line intro <textarea name="intro" rows="2"></textarea></label>
+<p class="err" id="err"></p>
+<button type="submit">Generate submission packet</button>
+<button id="save" type="button">Save profile in this browser</button>
+<button id="clear" type="button">Clear saved profile</button>
+</form>
+<h2>Packet (Terminal 3 Micro Grant template)</h2>
+<div id="fields"></div>
+<pre id="out">—</pre>
+<button id="copy" type="button">Copy whole packet (JSON)</button>
+<h2>Adoption dashboard (real runs only)</h2>
+<p id="dash">Unique DIDs: 0 · Packets (real): 0 · Credits consumed: 0 — mock demo excluded.</p>
+<button id="export" type="button">Copy dashboard export (JSON)</button>
+<script>
+// Inline mirror of src/packet.mjs rules so this page works from file://
+// with no server and no build step.
+const FIELDS=[["name","Display name"],["email","Email"],["country","Country"],["github","GitHub URL"],["wallet","Wallet address"],["x","X handle"],["intro","One-line intro"]];
+const form=document.getElementById('f'),out=document.getElementById('out'),err=document.getElementById('err'),fieldsEl=document.getElementById('fields');
+try{const saved=JSON.parse(localStorage.getItem('entryvault-profile')||'null');if(saved)for(const[k]of FIELDS)if(form.elements[k])form.elements[k].value=saved[k]||'';}catch(e){}
+function validate(p){const e=[];if(!p.name)e.push('Display name is required');if(!p.email)e.push('Email is required');else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email))e.push('Email looks invalid');if(p.github&&!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(p.github))e.push('GitHub URL should look like https://github.com/you/repo');if(p.wallet&&!/^0x[0-9a-fA-F]{40}$/.test(p.wallet))e.push('Wallet address should be 0x + 40 hex characters');if(p.x&&!/^@?[A-Za-z0-9_]{1,15}$/.test(p.x))e.push('X handle should be @name');return e;}
+form.addEventListener('submit',ev=>{ev.preventDefault();const p={};for(const[k]of FIELDS)p[k]=(form.elements[k].value||'').trim();const errors=validate(p);err.textContent=errors.join('\n');if(errors.length){out.textContent='—';fieldsEl.innerHTML='';return;}if(p.x&&!p.x.startsWith('@'))p.x='@'+p.x;const packet={template:'terminal3-build-scale-grant',mode:'mock-demo-not-counted',countedAsAdoption:false,did:null,profile:p,fields:FIELDS.map(([key,label])=>({key,label,value:p[key]})),generatedAt:new Date().toISOString()};out.textContent=JSON.stringify(packet,null,2);fieldsEl.innerHTML='';for(const f of packet.fields){const row=document.createElement('div');row.className='field';const code=document.createElement('code');code.textContent=f.label+': '+(f.value||'(empty)');const btn=document.createElement('button');btn.type='button';btn.textContent='Copy';btn.addEventListener('click',()=>navigator.clipboard&&navigator.clipboard.writeText(f.value));row.append(code,btn);fieldsEl.append(row);}});
+document.getElementById('copy').addEventListener('click',()=>navigator.clipboard&&navigator.clipboard.writeText(out.textContent));
+document.getElementById('save').addEventListener('click',()=>{const p={};for(const[k]of FIELDS)p[k]=(form.elements[k].value||'').trim();localStorage.setItem('entryvault-profile',JSON.stringify(p));err.textContent='Saved in this browser only (mock mode).';});
+document.getElementById('clear').addEventListener('click',()=>{localStorage.removeItem('entryvault-profile');form.reset();err.textContent='Saved profile cleared.';});
+document.getElementById('export').addEventListener('click',()=>navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify({template:'terminal3-build-scale-grant',uniqueDids:0,dids:[],packetsReal:0,creditsConsumed:0,note:'Mock demo activity is never counted as adoption.'},null,2)));
+</script></body></html>
